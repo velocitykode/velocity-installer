@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -199,6 +200,7 @@ func TestPrintedCommands(t *testing.T) {
 			}
 		}, want: "Fix the cause above"},
 		{name: "server down", db: "postgres", url: "down", want: "Nothing answers at the database address."},
+		{name: "stopped in db migrate", db: "postgres", url: "silent", want: "inish the setup with:"},
 		{name: "wrong password", db: "postgres", url: pg.url("carl", "fedev_carl"), cause: func(*testing.T, toolbox) func() {
 			return func() { pg.query("postgres", "ALTER ROLE carl PASSWORD '"+adminPassword+"'") }
 		}, want: "password authentication failed"},
@@ -233,6 +235,14 @@ func TestPrintedCommands(t *testing.T) {
 				late := newPostgres(t)
 				t.Setenv("DB_URL", late.url("ada", "fedev_down"))
 				mend = late.start
+			case "silent":
+				late := newPostgres(t)
+				t.Setenv("DB_URL", late.url("ada", "fedev_silent"))
+				quiet := silentServer(t, late.addr, filepath.Join(tb.dir, "hangs"))
+				mend = func() {
+					quiet()
+					late.start()
+				}
 			case "far":
 				t.Setenv("DB_URL", strings.Replace(pg.url("ada", "fedev_far"), pg.addr, farAddr(t, pg.addr), 1))
 			default:
@@ -366,6 +376,39 @@ func farAddr(t *testing.T, addr string) string {
 	go proxy(ln, addr)
 
 	return ln.Addr().String()
+}
+
+// silentServer takes connections at addr and never answers. It makes the file
+// taken at the first one. What it returns ends it and its connections.
+func silentServer(t *testing.T, addr, taken string) (end func()) {
+	t.Helper()
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Keep each connection open until the end.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+
+			defer conn.Close()
+			_ = os.WriteFile(taken, nil, 0o600)
+		}
+	}()
+
+	end = sync.OnceFunc(func() {
+		_ = ln.Close()
+		<-done
+	})
+	t.Cleanup(end)
+
+	return end
 }
 
 // killChild kills the child of the process pid that runs name.

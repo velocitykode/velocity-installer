@@ -56,15 +56,17 @@ func main() {
 
 // run makes the database if it is missing.
 func run(ctx context.Context) result {
-	// Read DB_URL as the app does. db migrate reports a bad one.
+	// Read DB_URL as the app does. db migrate reports a bad one. It is a plain
+	// string, as every framework commit an app may use reads one, and it is
+	// never printed.
 	settings, err := config.Load[struct {
-		DBURL config.Secret `env:"DB_URL"`
+		DBURL string `env:"DB_URL"`
 	}]()
 	if err != nil {
 		return result{}
 	}
 
-	cfg, err := pgx.ParseConfig(string(settings.DBURL))
+	cfg, err := pgx.ParseConfig(settings.DBURL)
 	if err != nil {
 		return result{}
 	}
