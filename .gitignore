@@ -1,13 +1,4 @@
-# Binary
-velocity
-velocity-*
-!velocity-*.go
-
-# IDE
-.idea/
-.vscode/
-*.swp
-
-# OS
+/velocity
 .DS_Store
-/vel
+CLAUDE.md
+.claude/
