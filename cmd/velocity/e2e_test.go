@@ -130,7 +130,7 @@ func TestAppHidesPassword(t *testing.T) {
 
 	for _, tt := range []struct{ name, url, want string }{
 		{"refused", "postgres://ada:hunter2%21pass@" + addr + "/shop", "connection refused"},
-		{"bad escape", "postgres://ada:hunter2%zzpass@" + addr + "/shop", "invalid percent-encoded token"},
+		{"bad escape", "postgres://ada:hunter2%zzpass@" + addr + "/shop", "bad URL; check the URL"},
 		{"bad scheme", "postgre://ada:hunter2%21pass@" + addr + "/shop", "invalid value"},
 	} {
 		for _, verbose := range []bool{false, true} {
