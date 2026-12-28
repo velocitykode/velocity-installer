@@ -234,8 +234,9 @@ func TestAPIPostgres(t *testing.T) {
 		t.Fatalf("run = %v\n%s", err, out.String())
 	}
 
-	if got := pg.query("fedev_api", "SELECT count(*) FROM velocity_migrations"); got != "0" {
-		t.Errorf("migrations = %s", got)
+	// The template has no migration, so db migrate makes one table, its own.
+	if got := pg.query("fedev_api", "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"); got != "1" {
+		t.Errorf("tables = %s", got)
 	}
 
 	// Run the command as a user pastes it.
